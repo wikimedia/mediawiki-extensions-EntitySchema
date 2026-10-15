@@ -113,7 +113,7 @@ class EntitySchemaEncoder {
 	): void {
 		if ( count( array_filter( $labels, 'is_string' ) ) !== count( $labels )
 			|| count( array_filter( $descriptions, 'is_string' ) ) !== count( $descriptions )
-			|| count( array_filter( $aliasGroups, [ self::class, 'isSequentialArrayOfStrings' ] ) )
+			|| count( array_filter( $aliasGroups, self::isSequentialArrayOfStrings( ... ) ) )
 			!== count( $aliasGroups )
 		) {
 			throw new InvalidArgumentException(
@@ -162,18 +162,8 @@ class EntitySchemaEncoder {
 	}
 
 	private static function isSequentialArrayOfStrings( array $array ): bool {
-		$values = array_values( $array );
-		if ( $array !== $values ) {
-			// Array is associative or sparse. Fast solution from
-			// https://stackoverflow.com/questions/173400/how-to-check-if-php-array-is-associative-or-sequential
-			return false;
-		}
-		foreach ( $values as $value ) {
-			if ( !is_string( $value ) ) {
-				return false;
-			}
-		}
-		return true;
+		return array_is_list( $array ) &&
+			array_all( $array, static fn ( $value ) => is_string( $value ) );
 	}
 
 }

@@ -117,23 +117,20 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 		$revisionStore->expects( $this->once() )
 			->method( 'getKnownLatestRevision' )
 			->willReturn( $revisionRecord );
+
 		$messageCache = $this->createMock( MessageCache::class );
-		$messageCache->expects( $this->any() )
-			->method( 'get' )
-			->willReturnCallback( static fn ( $key, $useDB = true, $langcode = true ) => $key );
-		$messageCache->expects( $this->any() )
-			->method( 'transform' )
-			->willReturnCallback(
-				static fn ( $message, $interface = false, $language = null, $page = null ) => $message
-			);
-		$messageCache->expects( $this->any() )
-			->method( 'parseWithPostprocessing' )
+		$messageCache->method( 'get' )
+			->willReturnArgument( 0 );
+		$messageCache->method( 'transform' )
+			->willReturnArgument( 0 );
+		$messageCache->method( 'parseWithPostprocessing' )
 			->willReturnCallback(
 				fn ( $text, ...$args ) =>
 					$this->createConfiguredMock( ParserOutput::class, [
 						'getContentHolderText' => $text,
 					] )
 			);
+
 		$this->setService( 'MessageCache', $messageCache );
 		$this->setService( 'RevisionStore', $revisionStore );
 	}

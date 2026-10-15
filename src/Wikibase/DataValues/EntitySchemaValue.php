@@ -62,8 +62,8 @@ class EntitySchemaValue extends DataValueObject {
 	}
 
 	/**
-	 * Constructs a new instance from the provided data. Required for @see DataValueDeserializer.
-	 * This is expected to round-trip with @see getArrayValue.
+	 * Constructs a new instance from the provided data. Required for {@link DataValueDeserializer}.
+	 * This is expected to round-trip with {@link getArrayValue}.
 	 *
 	 * @param array $value
 	 * @return self

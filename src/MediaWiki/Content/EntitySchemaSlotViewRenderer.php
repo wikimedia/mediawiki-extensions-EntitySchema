@@ -61,18 +61,17 @@ class EntitySchemaSlotViewRenderer {
 		?TitleFormatter $titleFormatter = null,
 		?bool $useSyntaxHighlight = null
 	) {
+		$services = MediaWikiServices::getInstance();
+
 		$this->messageLocalizer = new SpecificLanguageMessageLocalizer( $languageCode );
-		$this->linkRenderer = $linkRenderer ?: MediaWikiServices::getInstance()->getLinkRenderer();
-		$this->config = $config ?: MediaWikiServices::getInstance()->getMainConfig();
-		$this->titleFormatter = $titleFormatter ?: MediaWikiServices::getInstance()->getTitleFormatter();
-		if ( $useSyntaxHighlight === null ) {
-			$useSyntaxHighlight = ExtensionRegistry::getInstance()->isLoaded( 'SyntaxHighlight' );
-		}
+		$this->linkRenderer = $linkRenderer ?? $services->getLinkRenderer();
+		$this->config = $config ?? $services->getMainConfig();
+		$this->titleFormatter = $titleFormatter ?? $services->getTitleFormatter();
+		$useSyntaxHighlight ??= ExtensionRegistry::getInstance()->isLoaded( 'SyntaxHighlight' );
 		$this->syntaxHighlight = $useSyntaxHighlight ?
-			MediaWikiServices::getInstance()->getService( 'SyntaxHighlight.SyntaxHighlight' ) :
+			$services->getService( 'SyntaxHighlight.SyntaxHighlight' ) :
 			null;
-		$this->dir = MediaWikiServices::getInstance()->getLanguageFactory()
-			->getLanguage( $languageCode )->getDir();
+		$this->dir = $services->getLanguageFactory()->getLanguage( $languageCode )->getDir();
 		$this->currentLangCode = $languageCode;
 		$this->labelLookup = $labelLookup;
 		$this->languageNameLookupFactory = $languageNameLookupFactory;
@@ -102,9 +101,7 @@ class EntitySchemaSlotViewRenderer {
 	}
 
 	private function renderNameBadges( PageReference $page, array $nameBadges ): string {
-		$html = Html::openElement( 'table', [ 'class' => 'wikitable' ] );
-		$html .= $this->renderNameBadgeHeader();
-		$html .= Html::openElement( 'tbody' );
+		$html = '';
 		if ( !array_key_exists( $this->currentLangCode, $nameBadges ) ) {
 			$html .= "\n";
 			$html .= $this->renderNameBadge(
@@ -121,9 +118,10 @@ class EntitySchemaSlotViewRenderer {
 				$page->getDBkey()
 			);
 		}
-		$html .= Html::closeElement( 'tbody' );
-		$html .= Html::closeElement( 'table' );
-		return $html;
+		return Html::rawElement( 'table', [ 'class' => 'wikitable' ],
+			$this->renderNameBadgeHeader() .
+			Html::rawElement( 'tbody', [], $html )
+		);
 	}
 
 	private function renderNameBadgeHeader(): string {

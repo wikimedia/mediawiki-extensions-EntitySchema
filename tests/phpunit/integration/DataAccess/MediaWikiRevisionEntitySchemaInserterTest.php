@@ -144,7 +144,7 @@ class MediaWikiRevisionEntitySchemaInserterTest extends MediaWikiIntegrationTest
 		$originalContext = new RequestContext();
 		$originalContext->setRequest( $originalRequest );
 		$originalContext->setUser( $originalUser );
-		$pageIdentity = new PageIdentityValue( 1, NS_ENTITYSCHEMA_JSON, 'E123', false );
+		$pageIdentity = PageIdentityValue::localIdentity( 1, NS_ENTITYSCHEMA_JSON, 'E123' );
 		$this->setTemporaryHook(
 			'EditFilterMergedContent',
 			function (
