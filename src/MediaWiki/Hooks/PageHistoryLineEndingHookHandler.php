@@ -48,7 +48,7 @@ class PageHistoryLineEndingHookHandler implements PageHistoryLineEndingHook {
 		}
 		$title = $historyAction->getTitle();
 
-		if ( $title->getContentModel() !== EntitySchemaContent::CONTENT_MODEL_ID ) {
+		if ( !$title->hasContentModel( EntitySchemaContent::CONTENT_MODEL_ID ) ) {
 			return;
 		}
 

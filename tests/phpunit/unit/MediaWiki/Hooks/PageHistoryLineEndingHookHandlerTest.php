@@ -175,13 +175,17 @@ class PageHistoryLineEndingHookHandlerTest extends MediaWikiUnitTestCase {
 	private function getEntitySchemaTitle( $latestRevisionId = 99999 ): Title {
 		$stubTitle = $this->createStub( Title::class );
 		$stubTitle->method( 'getLatestRevID' )->willReturn( $latestRevisionId );
-		$stubTitle->method( 'getContentModel' )->willReturn( EntitySchemaContent::CONTENT_MODEL_ID );
+		$stubTitle->method( 'hasContentModel' )
+			->with( EntitySchemaContent::CONTENT_MODEL_ID )
+			->willReturn( true );
 		return $stubTitle;
 	}
 
 	private function getNonEntitySchemaTitle(): Title {
 		$stubTitle = $this->createStub( Title::class );
-		$stubTitle->method( 'getContentModel' )->willReturn( 'wikibase-item' );
+		$stubTitle->method( 'hasContentModel' )
+			->with( EntitySchemaContent::CONTENT_MODEL_ID )
+			->willReturn( false );
 		return $stubTitle;
 	}
 
