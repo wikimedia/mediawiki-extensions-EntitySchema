@@ -12,13 +12,19 @@ use EntitySchema\MediaWiki\EntitySchemaRedirectTrait;
 use EntitySchema\MediaWiki\EntitySchemaServices;
 use EntitySchema\Presentation\InputValidator;
 use MediaWiki\Exception\PermissionsError;
+use MediaWiki\Extension\ConfirmEdit\CaptchaTriggers;
+use MediaWiki\Extension\ConfirmEdit\hCaptcha\HCaptcha;
+use MediaWiki\Extension\ConfirmEdit\Services\CaptchaFactory;
+use MediaWiki\Extension\ConfirmEdit\SimpleCaptcha\SimpleCaptcha;
 use MediaWiki\Html\Html;
 use MediaWiki\HTMLForm\HTMLForm;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Message\Message;
 use MediaWiki\Output\OutputPage;
+use MediaWiki\Session\SessionManager;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Status\Status;
+use MediaWiki\Title\Title;
 use MediaWiki\User\TempUser\TempUserConfig;
 use StatusValue;
 use Wikibase\Lib\SettingsArray;
@@ -52,11 +58,16 @@ class NewEntitySchema extends SpecialPage {
 
 	private MediaWikiPageUpdaterFactory $pageUpdaterFactory;
 
+	private ?CaptchaFactory $captchaFactory;
+
+	private ?SimpleCaptcha $captcha = null;
+
 	public function __construct(
 		TempUserConfig $tempUserConfig,
 		SettingsArray $repoSettings,
 		IdGenerator $idGenerator,
-		MediaWikiPageUpdaterFactory $pageUpdaterFactory
+		MediaWikiPageUpdaterFactory $pageUpdaterFactory,
+		?CaptchaFactory $captchaFactory = null
 	) {
 		parent::__construct( 'NewEntitySchema' );
 		$this->idGenerator = $idGenerator;
@@ -67,6 +78,9 @@ class NewEntitySchema extends SpecialPage {
 		);
 		$this->tempUserConfig = $tempUserConfig;
 		$this->pageUpdaterFactory = $pageUpdaterFactory;
+		$this->captchaFactory = $repoSettings->getSetting( 'tmpEnableHCaptchaIntegration' )
+			? $captchaFactory
+			: null;
 	}
 
 	/** @inheritDoc */
@@ -76,7 +90,10 @@ class NewEntitySchema extends SpecialPage {
 		$this->checkPermissionsWithSubpage( $subPage );
 		$this->checkReadOnly();
 
-		$form = HTMLForm::factory( 'ooui', $this->getFormFields(), $this->getContext() )
+		$formFields = $this->getFormFields();
+		$this->maybeAddCaptchaField( $formFields );
+
+		$form = HTMLForm::factory( 'ooui', $formFields, $this->getContext() )
 			->setSubmitName( 'submit' )
 			->setSubmitID( 'entityschema-newschema-submit' )
 			->setSubmitTextMsg( 'entityschema-newschema-submit' )
@@ -96,10 +113,34 @@ class NewEntitySchema extends SpecialPage {
 			return;
 		}
 
+		if ( $submitStatus && !$submitStatus->isGood() ) {
+			$this->addSubmitErrorBox( $submitStatus, $form );
+
+			$submitStatus = false;
+		}
+
 		$this->addJavaScript();
 		$this->displayBeforeForm( $this->getOutput() );
 
+		$form->addFooterHtml( $this->getCaptchaPrivacyNoticeHtml() );
 		$form->displayForm( $submitStatus ?: Status::newGood() );
+	}
+
+	private function addSubmitErrorBox( Status $submitStatus, HTMLForm $form ): void {
+		$error = $submitStatus->getMessages()[0] ?? null;
+
+		if ( $this->captcha?->getError() === 'forceshowcaptcha' ) {
+			$error = null;
+		} elseif ( $submitStatus->hasMessage( 'captcha-edit-fail' ) ) {
+			$error = $this->captcha?->getError() === 'missing-token'
+				? 'wikibase-newentity-hcaptcha-fail'
+				: 'wikibase-captcha-fail';
+		}
+
+		if ( $error !== null ) {
+			$this->getOutput()->addModuleStyles( 'mediawiki.codex.messagebox.styles' );
+			$form->addHeaderHtml( Html::errorBox( $this->msg( $error )->parse() ) );
+		}
 	}
 
 	public function submitCallback( array $data, HTMLForm $form ): StatusValue {
@@ -114,13 +155,17 @@ class NewEntitySchema extends SpecialPage {
 			$services->getLanguageFactory(),
 			EntitySchemaServices::getHookRunner( $services )
 		);
-		return $schemaInserter->insertSchema(
+		$status = $schemaInserter->insertSchema(
 			$data[self::FIELD_LANGUAGE],
 			$data[self::FIELD_LABEL],
 			$data[self::FIELD_DESCRIPTION],
 			array_filter( array_map( 'trim', explode( '|', $data[self::FIELD_ALIASES] ) ) ),
 			$data[self::FIELD_SCHEMA_TEXT]
 		);
+		if ( $this->captcha?->getError() !== null ) {
+			return Status::newFatal( 'captcha-edit-fail' );
+		}
+		return $status;
 	}
 
 	public function getDescription(): Message {
@@ -133,6 +178,56 @@ class NewEntitySchema extends SpecialPage {
 
 	public function getRestriction(): string {
 		return 'createpage';
+	}
+
+	private function maybeAddCaptchaField( array &$formFields ): void {
+		if ( $this->captchaFactory === null ) {
+			return;
+		}
+
+		$captcha = $this->captchaFactory->getGlobalInstance( CaptchaTriggers::CREATE );
+		if ( $captcha->canSkipCaptcha( $this->getUser() ) ) {
+			return;
+		}
+
+		$title = Title::makeTitle( NS_ENTITYSCHEMA_JSON, 'NewEntitySchema' );
+		if ( !$captcha->triggersCaptcha( CaptchaTriggers::CREATE, $title ) ) {
+			return;
+		}
+
+		$this->captcha = $captcha;
+		$formFields['captcha'] = [
+			'type' => 'info',
+			'nodata' => true,
+			'default' => fn (): string => $this->renderCaptcha( $captcha ),
+			'raw' => true,
+		];
+	}
+
+	private function renderCaptcha( SimpleCaptcha $captcha ): string {
+		SessionManager::getGlobalSession()->persist();
+		$captcha->setAction( CaptchaTriggers::CREATE );
+		$captcha->setTrigger( 'new entity schema' );
+
+		$output = $this->getOutput();
+		$formInformation = $captcha->getFormInformation( 1, $output );
+		$formMetainfo = $formInformation;
+		unset( $formMetainfo['html'] );
+		$captcha->addFormInformationToOutput( $output, $formMetainfo );
+
+		return Html::rawElement( 'div', [ 'class' => 'captcha' ], $formInformation['html'] );
+	}
+
+	private function getCaptchaPrivacyNoticeHtml(): string {
+		if ( !$this->captcha instanceof HCaptcha || $this->getConfig()->get( 'HCaptchaInvisibleMode' ) ) {
+			return '';
+		}
+
+		return Html::rawElement(
+			'div',
+			[ 'class' => 'h-captcha-privacy-policy' ],
+			$this->msg( 'hcaptcha-privacy-policy' )->parse()
+		);
 	}
 
 	private function getFormFields(): array {

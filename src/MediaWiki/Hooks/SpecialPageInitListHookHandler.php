@@ -35,6 +35,9 @@ class SpecialPageInitListHookHandler implements SpecialPage_initListHook {
 				'EntitySchema.IdGenerator',
 				'EntitySchema.MediaWikiPageUpdaterFactory',
 			],
+			'optional_services' => [
+				'ConfirmEditCaptchaFactory',
+			],
 		];
 		$list['EntitySchemaText'] = [
 			'class' => EntitySchemaText::class,

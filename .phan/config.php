@@ -15,6 +15,7 @@ $cfg['directory_list'] = array_merge(
 		'../../extensions/Elastica',
 		'../../extensions/SyntaxHighlight_GeSHi',
 		'../../extensions/WikibaseCirrusSearch',
+		'../../extensions/ConfirmEdit',
 	]
 );
 $cfg['exclude_analysis_directory_list'] = array_merge(
@@ -29,6 +30,7 @@ $cfg['exclude_analysis_directory_list'] = array_merge(
 		'../../extensions/Elastica',
 		'../../extensions/SyntaxHighlight_GeSHi',
 		'../../extensions/WikibaseCirrusSearch',
+		'../../extensions/ConfirmEdit',
 	]
 );
 return $cfg;
