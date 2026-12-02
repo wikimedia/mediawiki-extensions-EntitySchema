@@ -13,6 +13,10 @@ use EntitySchema\Services\Converter\EntitySchemaConverter;
 use EntitySchema\Services\Converter\NameBadge;
 use InvalidArgumentException;
 use MediaWiki\Exception\PermissionsError;
+use MediaWiki\Extension\ConfirmEdit\CaptchaTriggers;
+use MediaWiki\Extension\ConfirmEdit\hCaptcha\HCaptcha;
+use MediaWiki\Extension\ConfirmEdit\Services\CaptchaFactory;
+use MediaWiki\Extension\ConfirmEdit\SimpleCaptcha\SimpleCaptcha;
 use MediaWiki\Html\Html;
 use MediaWiki\HTMLForm\HTMLForm;
 use MediaWiki\Linker\LinkTarget;
@@ -21,6 +25,7 @@ use MediaWiki\Message\Message;
 use MediaWiki\Output\OutputPage;
 use MediaWiki\Request\WebRequest;
 use MediaWiki\Revision\SlotRecord;
+use MediaWiki\Session\SessionManager;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
@@ -54,9 +59,12 @@ class SetEntitySchemaLabelDescriptionAliases extends SpecialPage {
 
 	private TempUserConfig $tempUserConfig;
 
+	private ?CaptchaFactory $captchaFactory;
+
 	public function __construct(
 		TempUserConfig $tempUserConfig,
 		SettingsArray $repoSettings,
+		?CaptchaFactory $captchaFactory = null,
 		string $htmlFormProvider = HTMLForm::class
 	) {
 		parent::__construct( 'SetEntitySchemaLabelDescriptionAliases' );
@@ -68,6 +76,7 @@ class SetEntitySchemaLabelDescriptionAliases extends SpecialPage {
 			$repoSettings->getSetting( 'dataRightsText' )
 		);
 		$this->tempUserConfig = $tempUserConfig;
+		$this->captchaFactory = $repoSettings->getSetting( 'tmpEnableHCaptchaIntegration' ) ? $captchaFactory : null;
 	}
 
 	/** @inheritDoc */
@@ -151,6 +160,7 @@ class SetEntitySchemaLabelDescriptionAliases extends SpecialPage {
 		$title = Title::makeTitle( NS_ENTITYSCHEMA_JSON, $id->getId() );
 		$schemaNameBadge = $this->getSchemaNameBadge( $title, $langCode, $baseRevId );
 		$formDescriptor = $this->getEditFormFields( $id, $langCode, $schemaNameBadge, $baseRevId );
+		$this->maybeAddCaptchaField( $formDescriptor, $title );
 
 		$form = $this->htmlFormProvider::factory( 'ooui', $formDescriptor, $this->getContext() )
 			->setSubmitName( self::SUBMIT_EDIT_NAME )
@@ -183,6 +193,51 @@ class SetEntitySchemaLabelDescriptionAliases extends SpecialPage {
 		$this->displayWarnings( $output );
 		$form->displayForm( $submitStatus ?? Status::newGood() );
 		$this->displayCopyright( $output );
+	}
+
+	/** Render a captcha widget so users hit by EditFilterMergedContent can solve it. */
+	private function maybeAddCaptchaField( array &$formFields, Title $title ): void {
+		if ( $this->captchaFactory === null ) {
+			return;
+		}
+		$captcha = $this->captchaFactory->getGlobalInstance( CaptchaTriggers::EDIT );
+		$formFields['captcha'] = [
+			'type' => 'info',
+			'nodata' => true,
+			'default' => fn (): string => $this->renderCaptcha( $captcha, $title ),
+			'raw' => true,
+		];
+	}
+
+	private function renderCaptcha( SimpleCaptcha $captcha, Title $title ): string {
+		// A solved CAPTCHA cannot be reused after another edit check rejects the save.
+		$captcha->clearCaptchaSolved();
+		if ( $captcha->shouldSkipCaptcha( $this->getUser() )
+			|| !$captcha->triggersCaptcha( CaptchaTriggers::EDIT, $title )
+		) {
+			return '';
+		}
+
+		// Some captcha implementations rely on session state.
+		SessionManager::getGlobalSession()->persist();
+		$captcha->setTrigger( strtolower( $this->getName() ) );
+		$captcha->setAction( CaptchaTriggers::EDIT );
+		$output = $this->getOutput();
+		$formInformation = $captcha->getFormInformation( 1, $output );
+		$formMetainfo = $formInformation;
+		unset( $formMetainfo['html'] );
+		$captcha->addFormInformationToOutput( $output, $formMetainfo );
+		return Html::rawElement( 'div', [ 'class' => 'captcha' ],
+			$formInformation['html'] . $this->getCaptchaPrivacyNoticeHtml( $captcha ) );
+	}
+
+	// ConfirmEdit only adds the privacy notice in invisible mode, so we force it.
+	private function getCaptchaPrivacyNoticeHtml( SimpleCaptcha $captcha ): string {
+		if ( !$captcha instanceof HCaptcha || $this->getConfig()->get( 'HCaptchaInvisibleMode' ) ) {
+			return '';
+		}
+		return Html::rawElement( 'div', [ 'class' => 'h-captcha-privacy-policy' ],
+			$this->msg( 'hcaptcha-privacy-policy' )->parse() );
 	}
 
 	/**

@@ -42,12 +42,14 @@ class SetEntitySchemaLabelDescriptionAliasesTest extends SpecialPageTestBase {
 		$fakeSettings = new SettingsArray( [
 			'dataRightsUrl' => 'https://example.com',
 			'dataRightsText' => 'CC0',
+			'tmpEnableHCaptchaIntegration' => false,
 		] );
 		$tempUserConfig = $this->getServiceContainer()->getTempUserConfig();
 		if ( $this->mockHTMLFormProvider !== null ) {
 			return new SetEntitySchemaLabelDescriptionAliases(
 				$tempUserConfig,
 				$fakeSettings,
+				null,
 				$this->mockHTMLFormProvider
 			);
 		}

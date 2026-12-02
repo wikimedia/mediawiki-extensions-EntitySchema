@@ -48,6 +48,9 @@ class SpecialPageInitListHookHandler implements SpecialPage_initListHook {
 				'TempUserConfig',
 				'WikibaseRepo.Settings',
 			],
+			'optional_services' => [
+				'ConfirmEditCaptchaFactory',
+			],
 		];
 	}
 
