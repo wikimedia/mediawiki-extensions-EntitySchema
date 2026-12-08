@@ -19,7 +19,7 @@
 	"entityschema-description-edit-placeholder": "podaj opis (język $1)",
 	"entityschema-aliases-edit-placeholder": "podaj alternatywne nazwy w języku $1",
 	"entityschema-id-edit-placeholder": "Identyfikator schematu",
-	"entityschema-error-schemadeleted": "Schemat, który próbowałeś edytować, nie istnieje. Może został usunięty?",
+	"entityschema-error-schemadeleted": "Schemat, którego próbowano edytować, nie istnieje. Może został usunięty?",
 	"entityschema-error-schemaupdate-failed": "Nie udało się zmienić Schematu",
 	"entityschema-error-schematext-conflict": "Ten Schemat został w międzyczasie zmieniony. Wróć na stronę Schematu i spróbuj go ponownie edytować.",
 	"entityschema-error-namebadge-conflict": "Ten Schemat został w międzyczasie zmieniony. Wróć na stronę Schematu i spróbuj ponownie edytować etykiety, opisy i aliasy w tym języku.",
