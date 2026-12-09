@@ -216,7 +216,6 @@ class MediaWikiRevisionEntitySchemaUpdater implements EntitySchemaUpdater {
 		string $description,
 		array $aliases
 	): CommentStoreComment {
-
 		$schemaConverter = new EntitySchemaConverter();
 		$schemaData = $schemaConverter->getPersistenceSchemaData(
 			// @phan-suppress-next-line PhanUndeclaredMethod

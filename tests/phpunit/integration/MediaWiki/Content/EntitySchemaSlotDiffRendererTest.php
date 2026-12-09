@@ -19,7 +19,6 @@ use MediaWikiIntegrationTestCase;
 class EntitySchemaSlotDiffRendererTest extends MediaWikiIntegrationTestCase {
 
 	public static function diffDataProvider(): iterable {
-
 		yield 'blank' => [
 			[],
 			[],

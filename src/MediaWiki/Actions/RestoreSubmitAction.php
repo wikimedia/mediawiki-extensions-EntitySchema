@@ -100,7 +100,6 @@ final class RestoreSubmitAction extends AbstractRestoreAction {
 		int $baseRevId,
 		CommentStoreComment $summary
 	): EntitySchemaStatus {
-
 		$schemaUpdater = MediaWikiRevisionEntitySchemaUpdater::newFromContext( $this->getContext() );
 
 		return $schemaUpdater->overwriteWholeSchema(

@@ -50,7 +50,6 @@ final class UndoHandler {
 		EntitySchemaContent $undoFromContent,
 		EntitySchemaContent $undoToContent
 	): Status {
-
 		$differ = new EntitySchemaDiffer();
 		$converter = new EntitySchemaConverter();
 		$diff = $differ->diffSchemas(
@@ -63,7 +62,6 @@ final class UndoHandler {
 
 	/** @return Status<FullArrayEntitySchemaData> */
 	public function tryPatching( Diff $diff, EntitySchemaContent $baseContent ): Status {
-
 		$patcher = new EntitySchemaPatcher();
 		$converter = new EntitySchemaConverter();
 

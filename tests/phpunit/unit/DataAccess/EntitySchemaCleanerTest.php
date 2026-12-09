@@ -73,7 +73,6 @@ class EntitySchemaCleanerTest extends \MediaWikiUnitTestCase {
 		array $expectedAliasGroups,
 		string $expectedSchemaText
 	) {
-
 		EntitySchemaCleaner::cleanupParameters(
 			$labels,
 			$descriptions,

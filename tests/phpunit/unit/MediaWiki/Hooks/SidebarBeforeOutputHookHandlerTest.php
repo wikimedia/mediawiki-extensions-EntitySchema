@@ -20,7 +20,6 @@ class SidebarBeforeOutputHookHandlerTest extends MediaWikiUnitTestCase {
 	use EntitySchemaUnitTestCaseTrait;
 
 	public function testBuildConceptUriLinkReturnsLink() {
-
 		$conceptBaseUri = 'www.test.com/';
 
 		$skin = $this->createMock( Skin::class );
@@ -41,7 +40,6 @@ class SidebarBeforeOutputHookHandlerTest extends MediaWikiUnitTestCase {
 	}
 
 	public function test_buildConceptUriLink_WithNoTitleReturnsNull() {
-
 		$skin = $this->createMock( Skin::class );
 		$skin->method( 'getTitle' )->willReturn( null );
 
@@ -53,7 +51,6 @@ class SidebarBeforeOutputHookHandlerTest extends MediaWikiUnitTestCase {
 	}
 
 	public function test_buildConceptUriLink_TitleNotEntitySchemaReturnsNull() {
-
 		$skin = $this->createMock( Skin::class );
 		$title = $this->createMock( Title::class );
 		$title->method( 'inNamespace' )->willReturn( false );

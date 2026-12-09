@@ -24,7 +24,6 @@ use MediaWikiIntegrationTestCase;
 class EntitySchemaPatcherTest extends MediaWikiIntegrationTestCase {
 
 	public static function provideValidSchemaPatches(): iterable {
-
 		yield 'restore label' => [
 			[],
 			new Diff( [

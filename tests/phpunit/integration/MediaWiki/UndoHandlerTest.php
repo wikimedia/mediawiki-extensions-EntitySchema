@@ -128,7 +128,6 @@ class UndoHandlerTest extends MediaWikiIntegrationTestCase {
 	}
 
 	public function testTryPatching() {
-
 		$baseContent = new EntitySchemaContent(
 			json_encode( [
 				'labels' => [
@@ -166,7 +165,6 @@ class UndoHandlerTest extends MediaWikiIntegrationTestCase {
 	}
 
 	public function testTryPatchingFail() {
-
 		$baseContent = new EntitySchemaContent(
 			json_encode( [
 				'labels' => [

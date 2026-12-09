@@ -86,7 +86,6 @@ final class RestoreViewAction extends AbstractRestoreAction {
 
 	/** @return Status<Diff> */
 	private function getDiffFromRevision( RevisionRecord $revToRestore ): Status {
-
 		/** @var EntitySchemaContent $contentToRestore */
 		$contentToRestore = $revToRestore->getContent( SlotRecord::MAIN );
 
