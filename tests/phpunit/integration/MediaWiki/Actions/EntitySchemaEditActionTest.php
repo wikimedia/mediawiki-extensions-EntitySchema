@@ -8,6 +8,7 @@ use EntitySchema\MediaWiki\Actions\EntitySchemaEditAction;
 use EntitySchema\MediaWiki\Content\EntitySchemaContent;
 use EntitySchema\Presentation\InputValidator;
 use EntitySchema\Services\Converter\EntitySchemaConverter;
+use EntitySchema\Tests\Integration\CaptchaTestHelperProxyTrait;
 use EntitySchema\Tests\Integration\EntitySchemaIntegrationTestCaseTrait;
 use MediaWiki\Block\BlockManager;
 use MediaWiki\Context\DerivativeContext;
@@ -27,6 +28,7 @@ use MediaWiki\Tests\User\TempUser\TempUserTestTrait;
 use MediaWiki\Title\Title;
 use MediaWikiIntegrationTestCase;
 use Wikibase\Repo\Specials\SpecialPageCopyrightView;
+use Wikibase\Repo\WikibaseRepo;
 use Wikimedia\Rdbms\ReadOnlyMode;
 use Wikimedia\TestingAccessWrapper;
 
@@ -41,6 +43,7 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 
 	use EntitySchemaIntegrationTestCaseTrait;
 	use TempUserTestTrait;
+	use CaptchaTestHelperProxyTrait;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -68,7 +71,8 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 			$services->getUserOptionsLookup(),
 			'https://example.com/license',
 			'license text',
-			$services->getTempUserConfig()
+			$services->getTempUserConfig(),
+			WikibaseRepo::getCaptchaFormFieldsService( $services )
 		);
 
 		$this->expectException( ReadOnlyError::class );
@@ -97,7 +101,8 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 			$services->getUserOptionsLookup(),
 			'https://example.com/license',
 			'license text',
-			$services->getTempUserConfig()
+			$services->getTempUserConfig(),
+			WikibaseRepo::getCaptchaFormFieldsService( $services )
 		);
 
 		$this->expectException( PermissionsError::class );
@@ -159,7 +164,8 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 			$services->getUserOptionsLookup(),
 			'https://example.com/license',
 			'license text',
-			$services->getTempUserConfig()
+			$services->getTempUserConfig(),
+			WikibaseRepo::getCaptchaFormFieldsService( $services )
 		);
 		$action->show();
 		return $action->getOutput()->getHTML();
@@ -185,8 +191,30 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
-	public function testEditAndCreateTempUser(): void {
+	public function testHCaptchaEnabledAddsHCaptchaFormFields() {
+		$this->configureHCaptcha( [ 'edit' => true ] );
+		$this->setHCaptchaIntegration( true );
+		$html = $this->renderEditAction();
+		$this->assertStringContainsString( '<div id="h-captcha"', $html );
+		$this->assertStringContainsString( 'h-captcha-privacy-policy', $html );
+	}
+
+	public static function provideHCaptchaStatus(): iterable {
+		yield 'hcaptcha enabled - captcha blocks edit' => [ true ];
+		yield 'hcaptcha disabled - edit succeeds' => [ false ];
+	}
+
+	private function setHCaptchaIntegration( bool $enabled ): void {
+		$settings = clone WikibaseRepo::getSettings( $this->getServiceContainer() );
+		$settings->setSetting( 'tmpEnableHCaptchaIntegration', $enabled );
+		$this->setService( 'WikibaseRepo.Settings', $settings );
+	}
+
+	/** @dataProvider provideHCaptchaStatus */
+	public function testEditAndCreateTempUser( bool $hcaptchaEnabled ): void {
 		$this->enableAutoCreateTempUser();
+		$this->setHCaptchaIntegration( $hcaptchaEnabled );
+		$this->configureHCaptcha( [ 'edit' => $hcaptchaEnabled ] );
 		$this->addTempUserHook();
 		$services = $this->getServiceContainer();
 		$id = 'E123';
@@ -205,6 +233,10 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 		$context->setTitle( $title );
 		$context->setRequest( $request );
 		$context->setUser( $services->getUserFactory()->newAnonymous() );
+		// There is some global state leakage that means we also need to set the title and language
+		// on RequestContext::getMain()...
+		RequestContext::getMain()->setTitle( $title );
+		RequestContext::getMain()->setLanguage( 'qqx' );
 		$inputValidator = $this->createConfiguredMock( InputValidator::class, [
 			'validateSchemaTextLength' => true,
 		] );
@@ -216,7 +248,8 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 			$services->getUserOptionsLookup(),
 			'https://example.com/license',
 			'license text',
-			$services->getTempUserConfig()
+			$services->getTempUserConfig(),
+			WikibaseRepo::getCaptchaFormFieldsService( $services )
 		);
 		// mock CopyrightView to avoid recursive Parser::parse errors from the real implementation
 		$copyrightView = $this->createConfiguredMock( SpecialPageCopyrightView::class, [
@@ -230,6 +263,11 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 		/** @var EntitySchemaContent $content */
 		$content = $revision->getContent( SlotRecord::MAIN );
 		$schemaText = ( new EntitySchemaConverter() )->getSchemaText( $content->getText() );
+		if ( $hcaptchaEnabled ) {
+			$this->assertSame( 'old schema text', $schemaText );
+			$this->assertCaptchaFailureShown( $action->getOutput()->getHTML(), 'captcha-edit-fail' );
+			return;
+		}
 		$this->assertSame( 'new schema text', $schemaText );
 		$this->assertStringEndsWith( '*/edit summary', $revision->getComment()->text );
 		$user = $revision->getUser();
@@ -238,4 +276,13 @@ class EntitySchemaEditActionTest extends MediaWikiIntegrationTestCase {
 		$this->assertRedirectToEntitySchema( $title, $redirect );
 	}
 
+	private function assertCaptchaFailureShown( string $html, string $messageKey ): void {
+		$this->assertMatchesRegularExpression(
+			'/<div.* role=\'alert\'.*><span class=\'.*oo-ui-icon-error.*\'>' .
+			'<\/span><span.*>\(' . $messageKey . '\)<\/span><\/div>/',
+			$html
+		);
+		$this->assertSame( 1, substr_count( $html, "($messageKey)" ) );
+		$this->assertMatchesRegularExpression( '/<div id="h-captcha" class="[^"]*mw-confirmedit-captcha-fail/', $html );
+	}
 }
