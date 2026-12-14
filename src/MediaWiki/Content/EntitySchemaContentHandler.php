@@ -41,6 +41,7 @@ use MediaWiki\User\Options\UserOptionsLookup;
 use MediaWiki\User\TempUser\TempUserConfig;
 use Wikibase\Lib\LanguageNameLookupFactory;
 use Wikibase\Lib\SettingsArray;
+use Wikibase\Repo\View\CaptchaFormFieldsService;
 use Wikibase\Search\Elastic\Fields\DescriptionsProviderFieldDefinitions;
 use Wikibase\Search\Elastic\Fields\LabelsProviderFieldDefinitions;
 use Wikimedia\Rdbms\ReadOnlyMode;
@@ -119,7 +120,8 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 					LanguageNameUtils $languageNameUtils,
 					UserOptionsLookup $userOptionsLookup,
 					SettingsArray $repoSettings,
-					TempUserConfig $tempUserConfig
+					TempUserConfig $tempUserConfig,
+					CaptchaFormFieldsService $captchaFormFieldsService
 				) {
 					return $this->getActionOverridesEdit(
 						$article,
@@ -129,7 +131,8 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 						$languageNameUtils,
 						$userOptionsLookup,
 						$repoSettings,
-						$tempUserConfig
+						$tempUserConfig,
+						$captchaFormFieldsService,
 					);
 				},
 				'services' => [
@@ -139,6 +142,7 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 					'UserOptionsLookup',
 					'WikibaseRepo.Settings',
 					'TempUserConfig',
+					'WikibaseRepo.CaptchaFormFieldsService',
 				],
 			],
 			'submit' => [
@@ -152,7 +156,8 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 					LanguageNameUtils $languageNameUtils,
 					UserOptionsLookup $userOptionsLookup,
 					SettingsArray $repoSettings,
-					TempUserConfig $tempUserConfig
+					TempUserConfig $tempUserConfig,
+					CaptchaFormFieldsService $captchaFormFieldsService
 				) {
 					return $this->getActionOverridesSubmit(
 						$article,
@@ -164,7 +169,8 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 						$languageNameUtils,
 						$userOptionsLookup,
 						$repoSettings,
-						$tempUserConfig
+						$tempUserConfig,
+						$captchaFormFieldsService
 					);
 				},
 				'services' => [
@@ -176,6 +182,7 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 					'UserOptionsLookup',
 					'WikibaseRepo.Settings',
 					'TempUserConfig',
+					'WikibaseRepo.CaptchaFormFieldsService',
 				],
 			],
 			'view' => ViewEntitySchemaAction::class,
@@ -190,7 +197,8 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 		LanguageNameUtils $languageNameUtils,
 		UserOptionsLookup $userOptionsLookup,
 		SettingsArray $repoSettings,
-		TempUserConfig $tempUserConfig
+		TempUserConfig $tempUserConfig,
+		CaptchaFormFieldsService $captchaFormFieldsService
 	): Action {
 		global $wgEditSubmitButtonLabelPublish;
 
@@ -230,7 +238,8 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 			$userOptionsLookup,
 			$repoSettings->getSetting( 'dataRightsUrl' ),
 			$repoSettings->getSetting( 'dataRightsText' ),
-			$tempUserConfig
+			$tempUserConfig,
+			$captchaFormFieldsService
 		);
 	}
 
@@ -244,7 +253,8 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 		LanguageNameUtils $languageNameUtils,
 		UserOptionsLookup $userOptionsLookup,
 		SettingsArray $repoSettings,
-		TempUserConfig $tempUserConfig
+		TempUserConfig $tempUserConfig,
+		CaptchaFormFieldsService $captchaFormFieldsService
 	): Action {
 		global $wgEditSubmitButtonLabelPublish;
 		$req = $context->getRequest();
@@ -274,7 +284,8 @@ class EntitySchemaContentHandler extends JsonContentHandler {
 			$userOptionsLookup,
 			$repoSettings->getSetting( 'dataRightsUrl' ),
 			$repoSettings->getSetting( 'dataRightsText' ),
-			$tempUserConfig
+			$tempUserConfig,
+			$captchaFormFieldsService
 		);
 	}
 

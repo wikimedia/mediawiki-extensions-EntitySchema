@@ -13,16 +13,20 @@ use EntitySchema\Presentation\InputValidator;
 use EntitySchema\Services\Converter\EntitySchemaConverter;
 use MediaWiki\Actions\FormAction;
 use MediaWiki\Context\IContextSource;
+use MediaWiki\Extension\ConfirmEdit\CaptchaTriggers;
+use MediaWiki\Extension\ConfirmEdit\SimpleCaptcha\SimpleCaptcha;
 use MediaWiki\HTMLForm\HTMLForm;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Page\Article;
 use MediaWiki\Revision\SlotRecord;
 use MediaWiki\Status\Status;
+use MediaWiki\Title\Title;
 use MediaWiki\User\Options\UserOptionsLookup;
 use MediaWiki\User\TempUser\TempUserConfig;
 use RuntimeException;
 use Wikibase\Repo\CopyrightMessageBuilder;
 use Wikibase\Repo\Specials\SpecialPageCopyrightView;
+use Wikibase\Repo\View\CaptchaFormFieldsService;
 use Wikimedia\Assert\Assert;
 
 /**
@@ -44,6 +48,8 @@ class EntitySchemaEditAction extends FormAction {
 	private UserOptionsLookup $userOptionsLookup;
 	private SpecialPageCopyrightView $copyrightView;
 	private TempUserConfig $tempUserConfig;
+	private CaptchaFormFieldsService $captchaFormFieldsService;
+	private ?SimpleCaptcha $captcha = null;
 
 	/**
 	 * Used to stash the status between {@link self::onSubmit()} and {@link self::onSuccess()}
@@ -59,7 +65,8 @@ class EntitySchemaEditAction extends FormAction {
 		UserOptionsLookup $userOptionsLookup,
 		string $dataRightsUrl,
 		string $dataRightsText,
-		TempUserConfig $tempUserConfig
+		TempUserConfig $tempUserConfig,
+		CaptchaFormFieldsService $captchaFormFieldsService
 	) {
 		parent::__construct( $article, $context );
 		$this->inputValidator = $inputValidator;
@@ -71,6 +78,7 @@ class EntitySchemaEditAction extends FormAction {
 			$dataRightsText
 		);
 		$this->tempUserConfig = $tempUserConfig;
+		$this->captchaFormFieldsService = $captchaFormFieldsService;
 	}
 
 	public function show(): void {
@@ -163,12 +171,24 @@ class EntitySchemaEditAction extends FormAction {
 
 		$form->addButton( [
 			'name' => 'wpSave',
+			// The IDs of the save button of the core edit form, as the hCaptcha
+			// of ConfirmEdit uses them on action=edit and action=submit.
+			'id' => 'wpSaveWidget',
 			'value' => $this->msg( $this->submitMsgKey )->text(),
 			'label' => $this->msg( $this->submitMsgKey )->text(),
-			'attribs' => [ 'accessKey' => $this->msg( 'accesskey-save' )->plain() ],
+			'attribs' => [
+				'accessKey' => $this->msg( 'accesskey-save' )->plain(),
+				'inputId' => 'wpSave',
+				'infusable' => true,
+			],
 			'flags' => [ 'primary', 'progressive' ],
 			'type' => 'submit',
 		] );
+		$form->addFooterHtml(
+			$this->captchaFormFieldsService->getCaptchaPrivacyNoticeHtml(
+				$this->captcha, $this->getContext()->getConfig(), $this, true
+			)
+		);
 		$form->setValidationErrorMessage( [ [ 'entityschema-error-one-more-message-available' ] ] );
 	}
 
@@ -197,7 +217,7 @@ class EntitySchemaEditAction extends FormAction {
 			$currentRevRecord->getId()
 		);
 
-		return [
+		$formFields = [
 			self::FIELD_SCHEMA_TEXT => [
 				'type' => 'textarea',
 				'default' => $schemaText,
@@ -213,6 +233,35 @@ class EntitySchemaEditAction extends FormAction {
 				'default' => '',
 				'label-message' => 'entityschema-summary-generated',
 			],
+		];
+		$this->addCaptchaIfRequired( $formFields );
+		return $formFields;
+	}
+
+	private function getCaptchaForPage(): ?SimpleCaptcha {
+		$title = Title::makeTitle( NS_ENTITYSCHEMA_JSON, 'EditEntitySchema' );
+		return $this->captchaFormFieldsService->getTriggeredCaptcha( CaptchaTriggers::EDIT, $title, $this->getUser() );
+	}
+
+	private function addCaptchaIfRequired( array &$formFields ): void {
+		if ( !$this->captchaFormFieldsService->hasCaptchaFactory() ) {
+			return;
+		}
+		$this->captcha = $captcha = $this->getCaptchaForPage();
+		if ( $captcha === null ) {
+			return;
+		}
+		$formFields['captcha'] = [
+			'type' => 'info',
+			// Rendered after submit so the widget can show a failed attempt.
+			'nodata' => true,
+			// Drop ConfirmEdit's invisible-mode privacy notice; execute() adds it below the button.
+			'default' => fn (): string => preg_replace( '~<div class="h-captcha-privacy-policy">.*?</div>~s', '',
+				$this->captchaFormFieldsService->renderCaptcha(
+					$captcha, CaptchaTriggers::EDIT, 'entityschema-edit', $this->getOutput()
+				)
+			),
+			'raw' => true,
 		];
 	}
 

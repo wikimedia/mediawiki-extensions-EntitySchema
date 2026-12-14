@@ -56,6 +56,9 @@ class ResourceLoaderRegisterModulesHookHandler implements ResourceLoaderRegister
 				'remoteExtPath' => 'EntitySchema/resources',
 			],
 			'ext.EntitySchema.action.edit' => [
+				'styles' => [
+					'editEntitySchema.less',
+				],
 				'scripts' => [
 					'action.edit.js',
 				],
