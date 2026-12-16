@@ -5,6 +5,7 @@
 			"Tacsipacsi"
 		]
 	},
+	"datatypes-type-entity-schema": "Entitásséma",
 	"entityschema-desc": "Wikibase-entitások sémáinak tárolása és megvitatása",
 	"special-newschema": "Új entitásséma létrehozása",
 	"nstab-entityschema": "Entitásséma",
