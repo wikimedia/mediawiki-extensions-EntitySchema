@@ -133,7 +133,7 @@ class NewEntitySchema extends SpecialPage {
 			$error = null;
 		} elseif ( $submitStatus->hasMessage( 'captcha-edit-fail' ) ) {
 			$error = $this->captcha?->getError() === 'missing-token'
-				? 'wikibase-newentity-hcaptcha-fail'
+				? 'wikibase-entityform-hcaptcha-fail'
 				: 'wikibase-captcha-fail';
 		}
 
