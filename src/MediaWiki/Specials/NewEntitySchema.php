@@ -100,7 +100,7 @@ class NewEntitySchema extends SpecialPage {
 			->setValidationErrorMessage( [ [
 				'entityschema-error-possibly-multiple-messages-available',
 			] ] )
-			->setSubmitCallback( [ $this, 'submitCallback' ] );
+			->setSubmitCallback( $this->submitCallback( ... ) );
 		$form->prepareForm();
 
 		/** @var Status|false $submitStatus `false` if form was not submitted */
@@ -143,7 +143,7 @@ class NewEntitySchema extends SpecialPage {
 		}
 	}
 
-	public function submitCallback( array $data, HTMLForm $form ): StatusValue {
+	private function submitCallback( array $data ): StatusValue {
 		// TODO: no form data validation??
 
 		$services = MediaWikiServices::getInstance();

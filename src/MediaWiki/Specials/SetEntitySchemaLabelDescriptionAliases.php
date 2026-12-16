@@ -172,7 +172,7 @@ class SetEntitySchemaLabelDescriptionAliases extends SpecialPage {
 		$form->prepareForm();
 
 		if ( !$this->isSecondForm() ) {
-			$form->setSubmitCallback( [ $this, 'submitEditFormCallback' ] );
+			$form->setSubmitCallback( $this->submitEditFormCallback( ... ) );
 
 			$submitStatus = $form->tryAuthorizedSubmit();
 			if ( $submitStatus && $submitStatus->isGood() ) {
