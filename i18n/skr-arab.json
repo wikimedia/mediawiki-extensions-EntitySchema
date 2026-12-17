@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"Saraiki"
+			"Saraiki",
+			"Tauqeerkhansurani"
 		]
 	},
 	"entityschema-newschema-label": "لیبل:",
@@ -16,6 +17,7 @@
 	"entityschema-diff-description": "تفصیلاں",
 	"entityschema-diff-aliases": "عرفی ناں",
 	"entityschema-restoreold": "بحال کرو",
+	"entityschema-scoped-search-scope-name": "ہستی اسکیما",
 	"entityschema-special-label": "لیبل:",
 	"entityschema-special-description": "تفصیل:"
 }
