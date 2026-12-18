@@ -2,7 +2,7 @@
 
 const { defineConfig, globalIgnores } = require( 'eslint/config' );
 const chaiFriendly = require( 'eslint-plugin-chai-friendly' );
-const cypress = require( 'eslint-plugin-cypress/flat' );
+const cypress = require( 'eslint-plugin-cypress' );
 const wikimedia = require( 'eslint-config-wikimedia/flat' );
 
 module.exports = defineConfig( [
