@@ -6,13 +6,13 @@ namespace EntitySchema\Tests\Integration;
 
 use EntitySchema\MediaWiki\Content\EntitySchemaContent;
 use MediaWiki\CommentStore\CommentStoreComment;
-use MediaWiki\Linker\LinkTarget;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Page\PageReference;
 use MediaWiki\Page\WikiPage;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Revision\SlotRecord;
 use MediaWiki\Session\Session;
+use MediaWiki\Title\LinkTarget;
 use MediaWiki\Title\Title;
 use MediaWiki\User\UserIdentity;
 
